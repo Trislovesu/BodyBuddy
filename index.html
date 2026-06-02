@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Forge — Body Tracker</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo"></span>
+      <h1>FORGE</h1>
+    </div>
+    <nav>
+      <a href="#dashboard" data-route="dashboard" class="active"><i data-icon="home"></i>Dashboard</a>
+      <a href="#bodymap"   data-route="bodymap"><i data-icon="body"></i>Body Map</a>
+      <a href="#workouts"  data-route="workouts"><i data-icon="dumbbell"></i>Workouts</a>
+      <a href="#library"   data-route="library"><i data-icon="book"></i>Exercise Library</a>
+      <a href="#logger"    data-route="logger"><i data-icon="pen"></i>Logger</a>
+      <a href="#progress"  data-route="progress"><i data-icon="chart"></i>Progress</a>
+    </nav>
+    <button class="cta" id="quickStart">⚡ Start Workout</button>
+  </aside>
+
+  <main id="view"></main>
+
+  <!-- Templates -->
+  <template id="tpl-dashboard">
+    <header class="page-head">
+      <div><h2>Dashboard</h2><p class="muted">Welcome back. Let's build.</p></div>
+      <div class="streak-badge">🔥 <span data-streak>0</span> day streak</div>
+    </header>
+    <section class="grid grid-3">
+      <div class="card glow">
+        <h3>Today's Targets</h3>
+        <div class="muscle-chips" data-suggested></div>
+        <p class="muted small">Muscles that haven't been hit recently.</p>
+      </div>
+      <div class="card glow">
+        <h3>Body Balance</h3>
+        <div class="balance-ring">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" class="ring-bg"/>
+            <circle cx="60" cy="60" r="50" class="ring-fg" data-balance-ring/>
+          </svg>
+          <div class="ring-label"><span data-balance>0</span><small>/100</small></div>
+        </div>
+        <p class="muted small" data-balance-note></p>
+      </div>
+      <div class="card glow">
+        <h3>This Week</h3>
+        <div class="stat-row"><span>Workouts</span><b data-stat-workouts>0</b></div>
+        <div class="stat-row"><span>Total Volume</span><b data-stat-volume>0 lb</b></div>
+        <div class="stat-row"><span>Sets</span><b data-stat-sets>0</b></div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="row-between"><h3>Recent Workouts</h3><a href="#progress" class="link">View all →</a></div>
+      <ul class="list" data-recent></ul>
+    </section>
+  </template>
+
+  <template id="tpl-bodymap">
+    <header class="page-head"><div><h2>Body Map</h2><p class="muted">Click a muscle to see its stats.</p></div></header>
+    <section class="bodymap-wrap">
+      <div class="card bodymap-card">
+        <div class="body-toggle">
+          <button data-side="front" class="active">Front</button>
+          <button data-side="back">Back</button>
+        </div>
+        <div id="bodySvg"></div>
+        <div class="legend">
+          <span><i style="background:var(--lvl-0)"></i>Untrained</span>
+          <span><i style="background:var(--lvl-1)"></i>Beginner</span>
+          <span><i style="background:var(--lvl-2)"></i>Developed</span>
+          <span><i style="background:var(--lvl-3)"></i>Strong</span>
+          <span><i style="background:var(--lvl-4)"></i>Elite</span>
+        </div>
+      </div>
+      <div class="card muscle-detail glow">
+        <h3 data-md-name>Select a muscle</h3>
+        <div data-md-body>
+          <p class="muted">Tap any region on the avatar to see level, volume and lagging status.</p>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>Lagging Muscles</h3>
+      <div class="muscle-chips" data-lagging></div>
+    </section>
+  </template>
+
+  <template id="tpl-workouts">
+    <header class="page-head">
+      <div><h2>Workouts</h2><p class="muted">Your routines.</p></div>
+      <button class="btn primary" id="newRoutine">+ New Routine</button>
+    </header>
+    <section class="grid grid-2" id="routineGrid"></section>
+  </template>
+
+  <template id="tpl-library">
+    <header class="page-head">
+      <div><h2>Exercise Library</h2><p class="muted">Browse every exercise.</p></div>
+      <input class="search" id="libSearch" placeholder="Search exercises..." />
+    </header>
+    <section class="grid grid-2" id="libGrid"></section>
+  </template>
+
+  <template id="tpl-logger">
+    <header class="page-head">
+      <div><h2>Workout Logger</h2><p class="muted">Log your sets. We'll handle the XP.</p></div>
+      <div class="logger-controls">
+        <select id="loggerRoutine"></select>
+        <button class="btn primary" id="finishWorkout">Finish & Save</button>
+      </div>
+    </header>
+    <section id="loggerExercises" class="stack"></section>
+    <button class="btn ghost" id="addExerciseToLog">+ Add Exercise</button>
+  </template>
+
+  <template id="tpl-progress">
+    <header class="page-head"><div><h2>Progress</h2><p class="muted">The receipts.</p></div></header>
+    <section class="grid grid-4">
+      <div class="card glow stat-card"><span>Total Volume</span><b data-prog-volume>0 lb</b></div>
+      <div class="card glow stat-card"><span>Workouts</span><b data-prog-count>0</b></div>
+      <div class="card glow stat-card"><span>Streak</span><b data-prog-streak>0 d</b></div>
+      <div class="card glow stat-card"><span>Total XP</span><b data-prog-xp>0</b></div>
+    </section>
+    <section class="grid grid-2">
+      <div class="card">
+        <h3>Muscle Levels</h3>
+        <div class="muscle-bars" data-muscle-bars></div>
+      </div>
+      <div class="card">
+        <h3>Personal Records</h3>
+        <ul class="list" data-prs"></ul>
+      </div>
+    </section>
+    <section class="card">
+      <h3>Achievements</h3>
+      <div class="achievements" data-achievements></div>
+    </section>
+    <section class="card">
+      <h3>Workout History</h3>
+      <ul class="list" data-history></ul>
+    </section>
+  </template>
+
+  <div class="modal-root" id="modalRoot"></div>
+  <script src="app.js"></script>
+</body>
+</html>
